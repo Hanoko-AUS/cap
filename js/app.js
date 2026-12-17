@@ -158,4 +158,4 @@ setInterval(() => { if (todayKey() !== jourAffiche) { jourAffiche = todayKey(); 
 render();
 boucleMinuteur();
 syncer.syncNow();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
