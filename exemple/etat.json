@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "carotte": { "titre": "Objectif Lisbonne", "date": "2027-03-05", "epargne": 2400, "epargneObjectif": 5000, "epargneHistorique": [ { "date": "2026-11-30", "montant": 2100 } ], "_m": {} },
+  "liens": { "agenda": "https://calendar.notion.so", "mate": null, "_m": {} },
+  "ponctuel": [
+    { "id": "t1", "titre": "Renouveler la carte de bibliothèque", "premierPas": "Trouver la carte", "theme": "Démarches", "difficulte": "facile", "priorite": 1, "echeance": "2026-12-18", "_m": {} },
+    { "id": "t2", "titre": "Prendre rendez-vous chez l'ophtalmo", "premierPas": "Ouvrir l'agenda en ligne", "theme": "Santé", "difficulte": "moyen", "priorite": 1, "_m": {} },
+    { "id": "t3", "titre": "Mettre en vente le vieux vélo", "premierPas": "Gonfler les pneus", "theme": "Ventes", "difficulte": "gros", "priorite": 2, "echeance": "2027-01-10", "_m": {} },
+    { "id": "t4", "titre": "Faire la liste des affaires à emporter", "premierPas": "Ouvrir une note", "theme": "Départ", "difficulte": "moyen", "priorite": 2, "echeance": "2026-12-28", "jalon": "j2", "_m": {} }
+  ],
+  "rdv": [
+    { "id": "r1", "titre": "Dentiste", "date": "2026-12-22", "heure": "09:30", "preparation": { "texte": "Retrouver la carte de mutuelle", "joursAvant": 3, "fait": false }, "_m": {} }
+  ],
+  "jalons": [
+    { "id": "j1", "titre": "Passeport", "fait": true, "_m": {} },
+    { "id": "j2", "titre": "Liste des affaires", "fait": false, "_m": {} },
+    { "id": "j3", "titre": "Billet", "fait": false, "_m": {} }
+  ],
+  "quotidien": [
+    { "id": "q1", "titre": "Boire un grand verre d'eau", "moment": "matin", "_m": {} },
+    { "id": "q2", "titre": "Marcher 20 min", "moment": "journee", "_m": {} },
+    { "id": "q3", "titre": "Lire 10 pages", "moment": "soir", "_m": {} }
+  ],
+  "comptes": [
+    { "id": "c1", "nom": "Compte courant", "banque": "Banque A", "type": "courant", "solde": 640, "date": "2026-12-14", "_m": {} },
+    { "id": "c2", "nom": "Livret", "banque": "Banque A", "type": "epargne", "solde": 2400, "date": "2026-12-14", "_m": {} }
+  ],
+  "ventes": [ { "id": "v1", "objet": "Vieux vélo", "ou": "Leboncoin", "prix": "80 €", "statut": "à préparer", "_m": {} } ],
+  "budgetDepart": [ { "id": "b1", "poste": "Avant le départ", "prevu": 1200, "_m": {} } ]
+}
