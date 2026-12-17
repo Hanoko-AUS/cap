@@ -19,7 +19,18 @@ const prefs = { ecran: 'auj', tri: store.getPref('tri', 'date'), sections: store
 let timer = store.getPref('timer', null);
 const app = document.getElementById('app');
 
-const syncer = createSyncer({ store, onChange: s => { state = s; render(); } });
+let demo = false; // mode exemple : rien n'est enregistré ni envoyé
+let renduEnAttente = false;
+const syncer = createSyncer({ store, onChange: () => {
+  if (demo) return;
+  state = store.load().state;
+  // Ne pas effacer un formulaire en cours de saisie : on redessine quand le champ perd le focus.
+  if (app.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) renduEnAttente = true;
+  else render();
+} });
+app.addEventListener('focusout', () => setTimeout(() => {
+  if (renduEnAttente && !(app.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) { renduEnAttente = false; render(); }
+}, 0));
 const c = () => ({ nowIso: new Date().toISOString(), today: todayKey() });
 
 function ctx() {
@@ -31,7 +42,13 @@ const ECRANS = { auj: Auj.render, afaire: Afaire.render, sante: Sante.render, fi
 
 function render() {
   const x = ctx();
-  app.innerHTML = ECRANS[prefs.ecran](x) + nav(['auj', 'afaire', 'sante', 'fin'].includes(prefs.ecran) ? prefs.ecran : '');
+  try {
+    const bandeau = demo ? '<section class="card" style="border-color:#3a3360"><p class="sub">Mode exemple : rien n’est enregistré ni envoyé.</p><button class="btn ghost" data-a="quitterExemple">Quitter l’exemple</button></section>' : '';
+    app.innerHTML = bandeau + ECRANS[prefs.ecran](x) + nav(['auj', 'afaire', 'sante', 'fin'].includes(prefs.ecran) ? prefs.ecran : '');
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<section class="card"><h2>Oups, cet écran n’a pas pu s’afficher.</h2><p class="sub">Tes données sont gardées sur le téléphone.</p><button class="btn ghost" data-a="aller" data-ecran="reglages">Réglages</button></section>` + nav('');
+  }
 }
 
 function toast(msg) {
@@ -44,8 +61,12 @@ function toast(msg) {
 // Applique une action pure, enregistre, redessine, programme la synchro.
 function faire(fn, ...args) {
   state = fn(state, ...args, c());
-  store.saveState(state);
+  enregistrer();
+}
+function enregistrer() {
   render();
+  if (demo) return;
+  store.saveState(state);
   syncer.schedule();
 }
 
@@ -87,7 +108,7 @@ const ACTIONS = {
       const q = state.quotidien.find(x => x.id === f.dataset.id); const titre = f.titre.value.trim(), moment = f.moment.value;
       if (q && titre && (titre !== q.titre || moment !== q.moment)) state = A.majQuotidien(state, q.id, { titre, moment }, c());
     }
-    prefs.editQuotidien = !prefs.editQuotidien; store.saveState(state); render(); syncer.schedule();
+    prefs.editQuotidien = !prefs.editQuotidien; enregistrer();
   },
   supprimerQuotidien: d => faire(A.majQuotidien, d.id, { statut: 'supprime' }),
   minuteur: d => { setTimer({ ...startTimer(Date.now(), 10), itemId: d.id }); render(); boucleMinuteur(); },
@@ -99,7 +120,7 @@ const ACTIONS = {
     const [h, m] = base.split(':').map(Number); const t = ((h * 60 + m + Number(d.v)) % 1440 + 1440) % 1440;
     faire(A.majSante, d.champ, `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
   },
-  sport: d => { state = A.majSante(state, 'sport', !state.sante[d.d]?.sport, { ...c(), today: d.d }); store.saveState(state); render(); syncer.schedule(); },
+  sport: d => { state = A.majSante(state, 'sport', !state.sante[d.d]?.sport, { ...c(), today: d.d }); enregistrer(); },
   eau: () => faire(A.majSante, 'eau', (state.sante[todayKey()]?.eau || 0) + 1),
   repas: d => faire(A.majSante, `repas.${d.k}`, !state.sante[todayKey()]?.repas?.[d.k]),
   kcal: d => faire(A.majSante, 'kcal', (state.sante[todayKey()]?.kcal || 0) + Number(d.v)),
@@ -110,9 +131,10 @@ const ACTIONS = {
   formDepense: () => { prefs.formDepense = true; render(); app.querySelector('input[name=montant]')?.focus(); },
   anglaisMin: d => faire(A.ajouterMinutesAnglais, Number(d.v)),
   formCours: () => { prefs.formCours = true; render(); },
-  supprimerMot: d => { const s = structuredClone(state); const i = s.anglais.mots.findIndex(m => m.id === d.id); if (i >= 0) { s.anglais.mots[i] = { ...s.anglais.mots[i], statut: 'supprime', _m: { ...s.anglais.mots[i]._m, statut: c().nowIso } }; state = s; store.saveState(state); render(); syncer.schedule(); } },
-  synchro: async () => { await syncer.syncNow(); render(); toast('Synchronisation faite.'); },
-  exemple: async () => { const r = await fetch('exemple/etat.json'); state = normalize(await r.json()); store.saveState(state, { dirty: false }); render(); },
+  supprimerMot: d => { const s = structuredClone(state); const i = s.anglais.mots.findIndex(m => m.id === d.id); if (i >= 0) { s.anglais.mots[i] = { ...s.anglais.mots[i], statut: 'supprime', _m: { ...s.anglais.mots[i]._m, statut: c().nowIso } }; state = s; enregistrer(); } },
+  synchro: async () => { await syncer.syncNow({ force: true }); render(); const st = store.load().meta.statut; toast(st === 'ok' ? 'Synchronisation faite.' : st === 'hors_ligne' ? 'Hors ligne : on réessaiera.' : st === 'cle' ? 'Clé ou dépôt à vérifier.' : 'Pas encore envoyé.'); },
+  exemple: async () => { const r = await fetch('exemple/etat.json'); demo = true; state = normalize(await r.json()); prefs.ecran = 'auj'; render(); },
+  quitterExemple: () => { demo = false; state = store.load().state; render(); },
 };
 
 const FORMS = {
@@ -124,13 +146,13 @@ const FORMS = {
   depense: f => { prefs.formDepense = false; faire(A.noterDepense, { montant: f.montant.value, note: f.note.value.trim(), categorie: f.categorie.value, compteId: f.compteId.value || null }); toast('Dépense notée.'); },
   soldes: f => {
     for (const x of state.comptes) { const v = f.elements[x.id]?.value; const n = v === '' || v == null ? null : num(v); if (n != null && n !== x.solde) state = A.majSolde(state, x.id, n, c()); }
-    prefs.formSoldes = false; store.saveState(state); render(); syncer.schedule(); toast('Soldes enregistrés.');
+    prefs.formSoldes = false; enregistrer(); toast('Soldes enregistrés.');
   },
   cours: f => { prefs.formCours = false; faire(A.majAnglais, { prochainCours: f.prochainCours.value || null, lecture: f.lecture.value.trim() || null }); },
   mot: f => faire(A.ajouterMot, { en: f.en.value, fr: f.fr.value }),
-  config: async f => { store.saveConfig({ owner: f.owner.value.trim(), repo: f.repo.value.trim(), path: f.path.value.trim(), branch: f.branch.value.trim() || 'main', token: f.token.value.trim() }); await syncer.syncNow(); state = store.load().state; render(); const s = store.load().meta.statut; toast(s === 'ok' ? 'Branché au Cerveau.' : s === 'cle' ? 'Clé refusée : à vérifier.' : s === 'hors_ligne' ? 'Hors ligne : on réessaiera.' : 'Enregistré.'); },
-  carotte: f => faire(A.majCarotte, { titre: f.titre.value.trim() || 'Objectif', date: f.date.value || state.carotte.date, epargneObjectif: num(f.epargneObjectif.value) ?? state.carotte.epargneObjectif }),
-  objSante: f => { state = structuredClone(state); const n = c().nowIso; for (const k of ['objectifKcal', 'objectifSommeil', 'objectifSport']) { const v = num(f[k].value); state.reglagesSante[k] = v; state.reglagesSante._m[k] = n; } store.saveState(state); render(); syncer.schedule(); toast('Enregistré.'); },
+  config: async f => { if (demo) { demo = false; state = store.load().state; } store.saveConfig({ owner: f.owner.value.trim(), repo: f.repo.value.trim(), path: f.path.value.trim(), branch: f.branch.value.trim() || 'main', token: f.token.value.trim() }); await syncer.syncNow({ force: true }); state = store.load().state; render(); const s = store.load().meta.statut; toast(s === 'ok' ? 'Branché au Cerveau.' : s === 'cle' ? 'Clé, propriétaire ou dépôt à vérifier.' : s === 'hors_ligne' ? 'Hors ligne : on réessaiera.' : 'Enregistré.'); },
+  carotte: f => faire(A.majCarotte, { titre: f.titre.value.trim() || 'Objectif', date: f.date.value || state.carotte.date, epargneObjectif: num(f.epargneObjectif.value) }),
+  objSante: f => { state = structuredClone(state); const n = c().nowIso; for (const k of ['objectifKcal', 'objectifSommeil', 'objectifSport']) { const v = num(f[k].value); state.reglagesSante[k] = v; state.reglagesSante._m[k] = n; } enregistrer(); toast('Enregistré.'); },
   liens: f => faire(A.majLiens, { agenda: f.agenda.value.trim() || null, mate: f.mate.value.trim() || null }),
 };
 
@@ -150,9 +172,9 @@ app.addEventListener('submit', e => {
 let jourAffiche = todayKey();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { if (todayKey() !== jourAffiche) jourAffiche = todayKey(); render(); boucleMinuteur(); syncer.syncNow(); }
-  else syncer.syncNow();
+  else if (!demo) syncer.syncNow({ force: true }); // à la fermeture : on envoie sans attendre
 });
-window.addEventListener('online', () => syncer.syncNow());
+window.addEventListener('online', () => { if (!demo) syncer.syncNow(); });
 setInterval(() => { if (todayKey() !== jourAffiche) { jourAffiche = todayKey(); render(); } }, 60000);
 
 render();

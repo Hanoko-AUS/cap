@@ -70,3 +70,7 @@ test('fusion idempotente : merge(x, x) égale x', () => {
   const x = st({ ponctuel: [{ id: 't1', titre: 'A', _m: { titre: T1 } }], quotidienJours: { d: { q1: { v: true, m: T1 } } } });
   assert.deepEqual(mergeStates(x, x), x);
 });
+
+test('une clé inconnue d’un seul côté est gardée', () => {
+  assert.equal(mergeStates(normalize({ extra: { a: 1 } }), normalize({})).extra.a, 1);
+});

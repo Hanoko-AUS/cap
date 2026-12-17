@@ -12,6 +12,7 @@ function fakeGitHub(initial) {
   const gh = { state: initial, sha: initial ? 's0' : null, puts: 0, n: 0, fail: null };
   gh.fetch = async (url, o = {}) => {
     if (gh.fail) { const f = gh.fail; if (f === 'net') throw new TypeError('offline'); return res(f, {}); }
+    if ((!o.method || o.method === 'GET') && !url.includes('/contents/')) return res(200, {}); // le dépôt existe
     if (!o.method || o.method === 'GET') return gh.state ? res(200, { sha: gh.sha, content: encodeB64(JSON.stringify(gh.state)) }) : res(404, {});
     const body = JSON.parse(o.body);
     if ((body.sha || null) !== gh.sha) return res(409, {});
@@ -114,4 +115,48 @@ test('sans clé : rien n’est envoyé, statut sans_cle', async () => {
   await s.syncNow();
   assert.equal(gh.puts, 0);
   assert.equal(store.load().meta.statut, 'sans_cle');
+});
+
+test('une modification faite pendant la synchro n’est pas perdue', async () => {
+  const gh = fakeGitHub(normalize({ quotidien: [{ id: 'q1' }, { id: 'q2' }] }));
+  const store = createStore(memStorage());
+  store.saveConfig({ token: 't', owner: 'o', repo: 'r', path: 'p.json', branch: 'main' });
+  store.saveState(normalize({ quotidien: [{ id: 'q1' }, { id: 'q2' }], quotidienJours: { d: { q1: { v: true, m: 'T1' } } } }));
+  let lacher; const attente = new Promise(r => { lacher = r; });
+  const lent = async (u, o = {}) => { if (!o.method || o.method === 'GET') await attente; return gh.fetch(u, o); };
+  const s = createSyncer({ store, fetchFn: lent, nowFn: () => 0, setTimeoutFn: () => {} });
+  const p = s.syncNow();
+  const st = store.load().state; st.quotidienJours.d.q2 = { v: true, m: 'T2' }; store.saveState(st);
+  s.schedule();
+  lacher(); await p; await s.syncNow();
+  assert.equal(store.load().state.quotidienJours.d.q2?.v, true);
+  assert.equal(gh.state.quotidienJours.d.q2?.v, true);
+});
+test('force ignore l’attente de 5 minutes (fermeture de l’appli)', async () => {
+  const gh = fakeGitHub(null);
+  const { store, syncer, clock } = setup(gh);
+  store.saveState(normalize({ ponctuel: [{ id: 't1' }] }));
+  await syncer.syncNow();
+  clock.now = 60000;
+  let s = store.load().state; s.ponctuel[0] = setField(s.ponctuel[0], 'titre', 'A', 'T1'); store.saveState(s);
+  await syncer.syncNow({ force: true });
+  assert.equal(gh.puts, 2);
+});
+test('dépôt introuvable (404 sur le dépôt) → statut cle, rien n’est créé', async () => {
+  const store = createStore(memStorage());
+  store.saveConfig({ token: 't', owner: 'o', repo: 'r', path: 'p.json', branch: 'main' });
+  store.saveState(normalize({}));
+  let puts = 0;
+  const f = async (u, o = {}) => { if (o.method === 'PUT') puts++; return res(404, {}); }; // fichier ET dépôt introuvables
+  await createSyncer({ store, fetchFn: f, nowFn: () => 0, setTimeoutFn: () => {} }).syncNow();
+  assert.equal(puts, 0);
+  assert.equal(store.load().meta.statut, 'cle');
+});
+test('réseau trop lent → hors ligne après le délai', async () => {
+  const store = createStore(memStorage());
+  store.saveConfig({ token: 't', owner: 'o', repo: 'r', path: 'p.json', branch: 'main' });
+  store.saveState(normalize({}));
+  const f = (u, o = {}) => new Promise((_, rej) => o.signal?.addEventListener('abort', () => rej(new DOMException('abort', 'AbortError'))));
+  await createSyncer({ store, fetchFn: f, nowFn: () => 0, setTimeoutFn: () => {}, delai: 20 }).syncNow();
+  assert.equal(store.load().meta.statut, 'hors_ligne');
 });

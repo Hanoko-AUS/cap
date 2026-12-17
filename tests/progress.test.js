@@ -4,8 +4,9 @@ import { normalize } from '../js/state.js';
 import { carrot, totalPoints, level, epargneTotale, dureeSommeil, moyenneSommeil, poidsTendance, minutesAnglaisSemaine } from '../js/progress.js';
 import { startTimer, remaining } from '../js/timer.js';
 
-test('J-78 le 17 déc.', () => assert.equal(carrot(normalize({}), '2026-12-17').joursRestants, 78));
-test('après la date : 0, pas négatif', () => assert.equal(carrot(normalize({}), '2027-04-01').joursRestants, 0));
+test('J-78 le 17 déc.', () => assert.equal(carrot(normalize({ carotte: { date: '2027-03-05' } }), '2026-12-17').joursRestants, 78));
+test('sans date : joursRestants null', () => assert.equal(carrot(normalize({}), '2026-12-17').joursRestants, null));
+test('après la date : 0, pas négatif', () => assert.equal(carrot(normalize({ carotte: { date: '2027-03-05' } }), '2027-04-01').joursRestants, 0));
 test('préparation 3/7 → 43 %, supprimés exclus', () => {
   const jalons = [1, 2, 3, 4, 5, 6, 7].map(i => ({ id: 'j' + i, fait: i <= 3 })).concat([{ id: 'x', fait: true, statut: 'supprime' }]);
   const p = carrot(normalize({ jalons }), '2026-12-17').preparation;
@@ -13,8 +14,8 @@ test('préparation 3/7 → 43 %, supprimés exclus', () => {
 });
 test('sans jalon : 0 %', () => assert.equal(carrot(normalize({}), '2026-12-17').preparation.pct, 0));
 test('épargne 3100/8000 → 39 %, plafonnée à 100', () => {
-  assert.equal(carrot(normalize({ carotte: { epargne: 3100 } }), '2026-12-17').epargne.pct, 39);
-  assert.equal(carrot(normalize({ carotte: { epargne: 9000 } }), '2026-12-17').epargne.pct, 100);
+  assert.equal(carrot(normalize({ carotte: { epargne: 3100, epargneObjectif: 8000 } }), '2026-12-17').epargne.pct, 39);
+  assert.equal(carrot(normalize({ carotte: { epargne: 9000, epargneObjectif: 8000 } }), '2026-12-17').epargne.pct, 100);
 });
 test('épargne inconnue : montant null, 0 %', () => {
   const e = carrot(normalize({}), '2026-12-17').epargne;

@@ -13,10 +13,10 @@ const ITEM_DEFAULTS = {
   jalons: { titre: '', fait: false, statut: 'actif' },
   quotidien: { titre: '', moment: 'journee', difficulte: 'facile', statut: 'actif' },
   points: { date: null, pts: 0, annule: false },
-  comptes: { nom: '', banque: '', type: 'courant', solde: null, date: null, statut: 'actif' },
+  comptes: { nom: '', banque: '', type: 'courant', solde: null, date: null, lien: null, statut: 'actif' },
   depenses: { date: null, montant: 0, categorie: 'Autres', note: '', compteId: null, reprise: false, statut: 'actif' },
   ventes: { objet: '', ou: '', prix: '', statut: 'en ligne', encaisse: 0 },
-  budgetDepart: { poste: '', prevu: 0, reel: null },
+  budgetDepart: { poste: '', prevu: 0, reel: null, statut: 'actif' },
   mots: { en: '', fr: '', statut: 'actif' },
 };
 export const LISTS = Object.keys(ITEM_DEFAULTS).filter(k => k !== 'mots');
@@ -24,7 +24,7 @@ export const LISTS = Object.keys(ITEM_DEFAULTS).filter(k => k !== 'mots');
 export function emptyState() {
   return {
     version: 1,
-    carotte: { titre: 'Objectif Brisbane', date: '2027-03-05', epargne: null, epargneObjectif: 8000, epargneHistorique: [], _m: {} },
+    carotte: { titre: 'Mon objectif', date: null, epargne: null, epargneObjectif: null, epargneHistorique: [], _m: {} },
     liens: { agenda: 'https://calendar.notion.so', mate: null, _m: {} },
     ponctuel: [], rdv: [], jalons: [], quotidien: [], points: [],
     quotidienJours: {},
@@ -41,14 +41,14 @@ export function emptyState() {
 
 function normItem(kind, raw) {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
-  const out = { id: raw.id };
+  const out = { ...structuredClone(raw), id: raw.id }; // les champs inconnus sont gardés
   for (const [k, def] of Object.entries(ITEM_DEFAULTS[kind])) out[k] = k in raw ? raw[k] : def;
   out._m = isObj(raw._m) ? { ...raw._m } : {};
   return out;
 }
 
 function normObj(def, raw) {
-  const out = { ...def };
+  const out = isObj(raw) ? { ...structuredClone(raw), ...def } : { ...def };
   if (isObj(raw)) for (const k of Object.keys(def)) if (k in raw) out[k] = raw[k];
   out._m = isObj(raw) && isObj(raw._m) ? { ...raw._m } : {};
   return out;
@@ -57,6 +57,8 @@ function normObj(def, raw) {
 export function normalize(raw) {
   const s = emptyState();
   if (!isObj(raw)) return s;
+  // Les clés inconnues (ajoutées par Claude ou une version future) sont gardées telles quelles.
+  for (const [k, v] of Object.entries(raw)) if (!(k in s)) s[k] = structuredClone(v);
   for (const k of ['carotte', 'liens', 'jour', 'evenements', 'reglagesSante', 'finances']) s[k] = normObj(s[k], raw[k]);
   if (!Array.isArray(s.carotte.epargneHistorique)) s.carotte.epargneHistorique = [];
   if (!Array.isArray(s.jour.ordre)) s.jour.ordre = [];

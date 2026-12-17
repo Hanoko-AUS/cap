@@ -61,13 +61,13 @@ export function render(ctx) {
     <div style="display:flex;gap:8px"><a class="pill" href="${esc(state.liens.agenda || 'https://calendar.notion.so')}" target="_blank" rel="noopener">${ICON.cal} Agenda</a><button class="round" data-a="aller" data-ecran="menu" aria-label="Menu et réglages">${ICON.menu}</button></div></header>
   ${meta.statut === 'sans_cle' && !state.ponctuel.length ? `<section class="card"><h2>Bienvenue</h2><p class="sub">Branche l’appli à ton Cerveau pour retrouver tes tâches.</p><button class="btn" data-a="aller" data-ecran="reglages">Brancher le Cerveau</button><button class="btn ghost" data-a="exemple">Voir avec un exemple</button></section>` : ''}
   <section class="carrot">
-    <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><p class="goal">${ICON.plane} ${esc(c.titre)}</p><p class="sub" style="color:var(--txt2)">Départ ${esc(jourMois(c.date))}</p></div><p class="j">J-${c.joursRestants}</p></div>
+    <div class="row" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><p class="goal">${ICON.plane} ${esc(c.titre)}</p><p class="sub" style="color:var(--txt2)">${c.date ? `Départ ${esc(jourMois(c.date))}` : 'Date à régler dans Réglages'}</p></div><p class="j">${c.joursRestants != null ? `J-${c.joursRestants}` : ''}</p></div>
     <div style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:baseline"><span style="font-size:15px;font-weight:500">Préparation du départ</span><span class="big" style="color:var(--teal)">${c.preparation.pct} %</span></div>
       <div class="bar"><div class="fill" style="width:${c.preparation.pct}%"></div></div>
       <div class="row small" style="color:var(--mute)"><span>${c.preparation.faits} étape${c.preparation.faits > 1 ? 's' : ''} sur ${c.preparation.total}</span><span style="color:var(--teal)">${c.preparation.gainSemaine ? `+${c.preparation.gainSemaine} cette semaine` : ''}</span></div></div>
     <div style="display:flex;flex-direction:column;gap:10px"><div class="row" style="align-items:baseline"><span style="font-size:15px;font-weight:500">Épargne</span><span class="big" style="color:var(--acc2)">${euros(c.epargne.montant)}</span></div>
       <div class="bar"><div class="fill violet" style="width:${c.epargne.pct}%"></div></div>
-      <div class="row small" style="color:var(--mute)"><span>sur ${euros(c.epargne.objectif)}</span><span style="color:var(--acc2)">${c.epargne.gainMois ? `${c.epargne.gainMois > 0 ? '+' : ''}${euros(c.epargne.gainMois)} ce mois-ci` : ''}</span></div></div>
+      <div class="row small" style="color:var(--mute)"><span>${c.epargne.objectif ? `sur ${euros(c.epargne.objectif)}` : 'Objectif à régler'}</span><span style="color:var(--acc2)">${c.epargne.gainMois ? `${c.epargne.gainMois > 0 ? '+' : ''}${euros(c.epargne.gainMois)} ce mois-ci` : ''}</span></div></div>
   </section>
   ${blocMaintenant(j, ctx)}
   ${j.urgent.length ? `<section style="display:flex;flex-direction:column;gap:8px"><h2 class="label urgent">Urgent</h2><div class="list">${j.urgent.map(i => ligne(i, true)).join('')}</div></section>` : ''}

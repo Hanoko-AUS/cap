@@ -1,5 +1,5 @@
 // Carotte, points, niveaux, et calculs de santé et d'anglais.
-import { addDays, daysBetween } from './dates.js';
+import { addDays, daysBetween, todayKey } from './dates.js';
 
 const pct = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
 
@@ -13,7 +13,7 @@ export function carrot(state, today) {
   const jalons = state.jalons.filter(j => j.statut !== 'supprime');
   const faits = jalons.filter(j => j.fait).length;
   const depuis = addDays(today, -7);
-  const gainSemaine = jalons.filter(j => j.fait && j._m.fait && j._m.fait.slice(0, 10) > depuis).length;
+  const gainSemaine = jalons.filter(j => j.fait && j._m.fait && todayKey(new Date(j._m.fait)) > depuis).length;
   const auto = epargneTotale(state);
   const montant = auto ?? (typeof c.epargne === 'number' ? c.epargne : null);
   const debutMois = today.slice(0, 8) + '01';
@@ -21,9 +21,9 @@ export function carrot(state, today) {
   return {
     titre: c.titre,
     date: c.date,
-    joursRestants: Math.max(0, daysBetween(today, c.date)),
+    joursRestants: c.date ? Math.max(0, daysBetween(today, c.date)) : null,
     preparation: { faits, total: jalons.length, pct: pct(faits, jalons.length), gainSemaine },
-    epargne: { montant, objectif: c.epargneObjectif, pct: montant == null ? 0 : pct(montant, c.epargneObjectif), gainMois: montant != null && avant ? Math.round((montant - avant.montant) * 100) / 100 : null },
+    epargne: { montant, objectif: c.epargneObjectif, pct: montant == null || !c.epargneObjectif ? 0 : pct(montant, c.epargneObjectif), gainMois: montant != null && avant ? Math.round((montant - avant.montant) * 100) / 100 : null },
   };
 }
 

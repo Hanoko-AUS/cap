@@ -18,8 +18,11 @@ test('readRemote lit le fichier et son sha', async () => {
   assert.equal(r.state.ponctuel[0].titre, 'Santé ☀️');
   assert.match(url, /repos\/o\/r\/contents\/appli\/donnees\/etat\.json\?ref=main/);
 });
-test('404 → state null, sha null', async () => {
-  assert.deepEqual(await readRemote(cfg, async () => res(404, {})), { state: null, sha: null });
+test('fichier absent mais dépôt visible → state null, sha null', async () => {
+  assert.deepEqual(await readRemote(cfg, async u => res(u.includes('/contents/') ? 404 : 200, {})), { state: null, sha: null });
+});
+test('fichier et dépôt invisibles (clé sans accès) → AuthError', async () => {
+  await assert.rejects(readRemote(cfg, async () => res(404, {})), AuthError);
 });
 test('401 → AuthError', async () => {
   await assert.rejects(readRemote(cfg, async () => res(401, {})), AuthError);

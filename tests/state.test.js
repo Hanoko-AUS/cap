@@ -7,8 +7,6 @@ test('normalize(undefined) donne un état vide valide', () => {
   const s = normalize(undefined);
   assert.equal(s.version, 1);
   assert.deepEqual(s.ponctuel, []);
-  assert.equal(s.carotte.epargneObjectif, 8000);
-  assert.equal(s.carotte.titre, 'Objectif Brisbane');
   assert.deepEqual(s.comptes, []);
   assert.deepEqual(s.sante, {});
 });
@@ -26,8 +24,21 @@ test('normalize ignore les éléments de liste sans id', () => {
   const s = normalize({ ponctuel: [{ titre: 'sans id' }, null, { id: 't2', titre: 'B' }] });
   assert.deepEqual(s.ponctuel.map(t => t.id), ['t2']);
 });
-test('normalize ignore les clés inconnues', () => {
-  assert.equal('pirate' in normalize({ pirate: 1 }), false);
+test('normalize garde les clés inconnues (ajoutées par Claude)', () => {
+  const s = normalize({ pirate: 1, jalons: [{ id: 'j1', note: 'x' }] });
+  assert.equal(s.pirate, 1);
+  assert.equal(s.jalons[0].note, 'x');
+});
+test('ventes et budget peuvent être supprimés', () => {
+  const s = normalize({ ventes: [{ id: 'v' }], budgetDepart: [{ id: 'b' }] });
+  assert.equal(s.ventes[0].statut, 'en ligne');
+  assert.equal(s.budgetDepart[0].statut, 'actif');
+});
+test('aucune donnée perso par défaut (dépôt public)', () => {
+  const c = emptyState().carotte;
+  assert.equal(c.titre, 'Mon objectif');
+  assert.equal(c.date, null);
+  assert.equal(c.epargneObjectif, null);
 });
 test('setField horodate le champ', () => {
   const t = setField({ id: 't1', _m: {} }, 'statut', 'fait', '2026-12-17T10:00:00.000Z');

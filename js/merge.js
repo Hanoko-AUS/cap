@@ -49,6 +49,7 @@ const mergeCheck = (x, y) => (!x ? structuredClone(y) : !y ? structuredClone(x) 
 export function mergeStates(aRaw, bRaw) {
   const a = normalize(aRaw), b = normalize(bRaw);
   const s = structuredClone(b);
+  for (const k of Object.keys(a)) if (!(k in s)) s[k] = structuredClone(a[k]);
   for (const k of ['carotte', 'liens', 'jour', 'evenements', 'reglagesSante', 'finances']) s[k] = mergeObj(a[k], b[k]);
   for (const k of LISTS) s[k] = mergeList(a[k], b[k]);
   s.quotidienJours = mergeByKey(a.quotidienJours, b.quotidienJours, (x, y) => mergeByKey(x, y, mergeCheck));

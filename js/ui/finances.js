@@ -2,7 +2,6 @@ import { esc, euros, jourMois, moisAnnee } from './commun.js';
 import { carrot, epargneTotale } from '../progress.js';
 import { daysBetween } from '../dates.js';
 
-const BANQUES = { cmb: 'https://www.cmb.fr', revolut: 'https://app.revolut.com' };
 const BADGE = { 'en ligne': 'ligne', 'à préparer': 'prep', 'en discussion': 'disc', vendu: 'vendu' };
 const fl = o => (o ? '▾' : '▸');
 
@@ -33,14 +32,15 @@ export function render(ctx) {
   const enLigne = ventes.filter(v => v.statut === 'en ligne').length, vendues = ventes.filter(v => v.statut === 'vendu');
   const encaisse = vendues.reduce((s, v) => s + (v.encaisse || 0), 0);
   const prevu = state.budgetDepart.reduce((s, b) => s + (b.prevu || 0), 0);
-  const semaines = Math.max(0, Math.ceil(daysBetween(today, state.carotte.date) / 7));
+  const semaines = state.carotte.date ? Math.max(0, Math.ceil(daysBetween(today, state.carotte.date) / 7)) : null;
   const nomCompte = id => comptes.find(x => x.id === id)?.banque || 'compte non précisé';
-  const banques = [...new Set(comptes.map(x => (x.banque || '').toLowerCase()).filter(b => BANQUES[b]))];
+  // Liens vers les banques : pris dans les données privées (champ « lien » des comptes).
+  const banques = [...new Map(comptes.filter(x => /^https:\/\//.test(x.lien || '')).map(x => [x.banque, x.lien])).entries()];
 
-  const ecoDetail = (eco.map(x => `<div class="line"><span>${esc(x.nom)} <span style="color:var(--mute2)">· ${esc(x.banque)}</span></span><span style="font-weight:600">${euros(x.solde)}</span></div>`).join('') || '<p class="small">Aucun compte épargne. Ils arrivent au point finances du lundi.</p>') + `<p class="small" style="margin-top:6px">Objectif : ${euros(c.epargne.objectif)} au départ, dans ${semaines} semaine${semaines > 1 ? 's' : ''}.</p>`;
-  const formSoldes = `<form data-form="soldes" style="margin-top:8px">${comptes.map(x => `<label>${esc(x.nom)} · ${esc(x.banque)}<input name="${esc(x.id)}" inputmode="decimal" value="${x.solde ?? ''}" placeholder="Solde en €"></label>`).join('')}<button class="btn">Enregistrer les soldes</button></form>`;
+  const ecoDetail = (eco.map(x => `<div class="line"><span>${esc(x.nom)} <span style="color:var(--mute2)">· ${esc(x.banque)}</span></span><span style="font-weight:600">${euros(x.solde)}</span></div>`).join('') || '<p class="small">Aucun compte épargne. Ils arrivent au point finances du lundi.</p>') + `${c.epargne.objectif ? `<p class="small" style="margin-top:6px">Objectif : ${euros(c.epargne.objectif)}${semaines != null ? ` au départ, dans ${semaines} semaine${semaines > 1 ? 's' : ''}` : ''}.</p>` : ''}`;
+  const formSoldes = `<form data-form="soldes" style="margin-top:8px">${comptes.map(x => `<label>${esc(x.nom)} · ${esc(x.banque)}<input name="${esc(x.id)}" inputmode="decimal" value="${esc(x.solde ?? '')}" placeholder="Solde en €"></label>`).join('')}<button class="btn">Enregistrer les soldes</button></form>`;
   const coursDetail = cour.map(x => `<div class="line"><span>${esc(x.banque)} <span style="color:var(--mute2)">· ${esc(x.nom)}</span></span><span style="font-weight:600">${euros(x.solde)}</span></div>`).join('')
-    + (banques.length ? `<div class="grid2" style="margin-top:8px">${banques.map(b => `<a class="opt" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--txt)" href="${BANQUES[b]}" target="_blank" rel="noopener">Ouvrir ${b === 'cmb' ? 'CMB' : 'Revolut'}</a>`).join('')}</div>` : '')
+    + (banques.length ? `<div class="grid2" style="margin-top:8px">${banques.map(([nom, lien]) => `<a class="opt" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--txt)" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir ${esc(nom)}</a>`).join('')}</div>` : '')
     + (prefs.formSoldes ? formSoldes : `<button class="btn dash" style="margin-top:8px" data-a="formSoldes">Mettre à jour les soldes</button>`);
   const depDetail = (cats.map(k => {
     const ouvert = prefs.cat === k.nom;
@@ -54,7 +54,7 @@ export function render(ctx) {
   return `<header style="display:flex;flex-direction:column;gap:4px"><p class="sub">${esc(moisAnnee(today))}${dateSoldes ? ` · soldes du ${esc(jourMois(dateSoldes))}` : ''}</p><h1>Finances</h1></header>
   <section class="carrot" style="padding:0;gap:0"><button data-a="section" data-id="eco" aria-expanded="${!!o.eco}" style="width:100%;background:none;border:none;text-align:left;padding:20px;display:flex;flex-direction:column;gap:10px">
     <span class="row" style="width:100%"><span class="goal" style="margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)">Économies</span><span style="color:var(--mute)">${fl(o.eco)}</span></span>
-    <span class="row" style="width:100%;align-items:baseline"><span style="font-size:32px;font-weight:700">${euros(c.epargne.montant ?? epargneTotale(state))}</span><span style="font-size:13px;color:var(--txt2)">sur ${euros(c.epargne.objectif)}</span></span>
+    <span class="row" style="width:100%;align-items:baseline"><span style="font-size:32px;font-weight:700">${euros(c.epargne.montant ?? epargneTotale(state))}</span><span style="font-size:13px;color:var(--txt2)">${c.epargne.objectif ? `sur ${euros(c.epargne.objectif)}` : ''}</span></span>
     <span class="bar" style="display:block;width:100%;height:14px"><span class="fill violet" style="display:block;width:${c.epargne.pct}%"></span></span>
     <span class="row small" style="width:100%;color:var(--mute)"><span>${esc(eco.map(x => x.nom).join(' · ') || 'Comptes épargne')}</span><span style="color:var(--acc2)">${c.epargne.gainMois ? `${c.epargne.gainMois > 0 ? '+' : ''}${euros(c.epargne.gainMois)} ce mois-ci` : ''}</span></span></button>
     ${o.eco ? `<div class="acc" style="border:none;background:none"><div class="in" style="padding:0 20px 18px">${ecoDetail}</div></div>` : ''}</section>

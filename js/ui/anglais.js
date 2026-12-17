@@ -28,8 +28,8 @@ export const EXPRESSIONS = [
 
 const THEMES = [
   ['Entretien sur un chantier', 'Joue un chef de chantier australien qui me fait passer un court entretien d’embauche. Parle simplement, corrige mes erreurs à la fin.'],
-  ['Appeler une agence (labour hire)', 'Joue une agence d’intérim à Brisbane que j’appelle pour trouver du travail dans le bâtiment. Parle simplement et corrige-moi gentiment.'],
-  ['Trouver une coloc', 'Joue quelqu’un qui loue une chambre en colocation à Brisbane. Je t’appelle pour la visiter. Corrige mes erreurs à la fin.'],
+  ['Appeler une agence (labour hire)', 'Joue une agence d’intérim en Australie que j’appelle pour trouver du travail dans le bâtiment. Parle simplement et corrige-moi gentiment.'],
+  ['Trouver une coloc', 'Joue quelqu’un qui loue une chambre en colocation en Australie. Je t’appelle pour la visiter. Corrige mes erreurs à la fin.'],
   ['Consignes de sécurité', 'Explique-moi en anglais simple une induction sécurité sur un chantier australien, puis pose-moi 5 questions pour vérifier.'],
 ];
 
