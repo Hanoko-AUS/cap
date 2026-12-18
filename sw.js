@@ -1,5 +1,5 @@
 // Service worker : l'appli s'ouvre sans réseau. Changer VERSION à chaque publication.
-const VERSION = 'cap-v2';
+const VERSION = 'cap-v3';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './css/app.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './exemple/etat.json', "./js/actions.js", "./js/app.js", "./js/dates.js", "./js/github.js", "./js/merge.js", "./js/plan.js", "./js/progress.js", "./js/state.js", "./js/store.js", "./js/sync.js", "./js/timer.js", "./js/ui/afaire.js", "./js/ui/anglais.js", "./js/ui/aujourdhui.js", "./js/ui/commun.js", "./js/ui/finances.js", "./js/ui/menu.js", "./js/ui/sante.js", ];
 
 self.addEventListener('install', e => { // cache: 'reload' : on prend les fichiers sur le serveur, jamais dans le cache HTTP du navigateur.

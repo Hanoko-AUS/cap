@@ -34,7 +34,7 @@ export function emptyState() {
     reglagesSante: { objectifKcal: null, objectifSommeil: 8, objectifSport: 3, _m: {} },
     anglais: { jours: {}, prochainCours: null, lecture: null, mots: [], _m: {} },
     comptes: [],
-    finances: { mois: null, reste: null, categories: [], _m: {} },
+    finances: { mois: null, revenus: null, reste: null, categories: [], listeCategories: [], _m: {} },
     depenses: [], ventes: [], budgetDepart: [],
   };
 }
@@ -64,6 +64,7 @@ export function normalize(raw) {
   if (!Array.isArray(s.jour.ordre)) s.jour.ordre = [];
   if (!Array.isArray(s.evenements.items)) s.evenements.items = [];
   if (!Array.isArray(s.finances.categories)) s.finances.categories = [];
+  if (!Array.isArray(s.finances.listeCategories)) s.finances.listeCategories = [];
   for (const k of LISTS) s[k] = Array.isArray(raw[k]) ? raw[k].map(x => normItem(k, x)).filter(Boolean) : [];
   if (isObj(raw.quotidienJours)) s.quotidienJours = structuredClone(raw.quotidienJours);
   if (isObj(raw.sante)) for (const [d, v] of Object.entries(raw.sante)) if (isObj(v)) s.sante[d] = { ...structuredClone(v), _m: isObj(v._m) ? { ...v._m } : {} };

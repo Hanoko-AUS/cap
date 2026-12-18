@@ -68,3 +68,9 @@ test('l’exemple fictif se normalise', () => {
   const s = normalize(JSON.parse(readFileSync(new URL('../exemple/etat.json', import.meta.url), 'utf8')));
   assert.ok(s.ponctuel.length > 0 && s.quotidien.length > 0 && s.rdv.length > 0);
 });
+test('finances : liste des catégories et revenus par défaut', () => {
+  const f = normalize({}).finances;
+  assert.deepEqual(f.listeCategories, []);
+  assert.equal(f.revenus, null);
+  assert.deepEqual(normalize({ finances: { listeCategories: ['Alimentation'] } }).finances.listeCategories, ['Alimentation']);
+});
